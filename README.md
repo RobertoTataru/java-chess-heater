@@ -1,93 +1,80 @@
-# Scacchi in Java & Motore AI Heater
+# Java Chess & Heater AI Engine
 
-Applicazione scacchistica modulare in Java eseguibile interamente da terminale, dotata di regole complete e di **Heater**, un motore AI sviluppato da zero con algoritmi di ricerca su albero ed euristiche di ottimizzazione.
+A modular, terminal-based chess application written in Java, featuring complete chess rules and **Heater**, a custom AI engine built from scratch using tree-search algorithms and optimization heuristics.
 
-## Funzionalità principali
-* Regole complete degli scacchi: arrocco, *en passant*, promozione, inchiodature, doppio scacco, stallo, regola delle 50 mosse, tripla ripetizione e patta per materiale insufficiente.
-* Architettura orientata agli oggetti (OOP) che separa stato della scacchiera, logica dei pezzi e motori di gioco.
-* Tre modalità di gioco selezionabili in modo indipendente per il Bianco e per il Nero (Umano vs Umano, Umano vs AI, AI vs AI, ecc.).
-
----
-
-## Interfaccia da Terminale e Utilizzo
-
-L'intera partita si svolge da **riga di comando (terminale)**.
-
-### Configurazione iniziale
-All'avvio del programma si sceglie separatamente la modalità di controllo per il **Bianco** e per il **Nero** tra tre opzioni:
-1. **Giocatore normale** – Inserimento manuale delle mosse da terminale.
-2. **Random** – Sceglie automaticamente una mossa casuale tra tutte quelle legali disponibili.
-3. **Heater** – Il motore AI personalizzato.
-
-### Inserimento delle mosse (modalità Giocatore)
-* **Mosse standard:** indicare la **casella di partenza** del pezzo e la **casella di arrivo** (es. da `e2` a `e4`).
-* **Arrocco corto:** digitare `O-O`
-* **Arrocco lungo:** digitare `O-O-O`
+## Key Features
+- Complete standard chess rules: castling, *en passant*, promotion, pins, double check, stalemate, 50-move rule, threefold repetition, and draw by insufficient material.
+- Object-oriented architecture (OOP) separating board state, piece logic, game loop, and search engines.
+- Three game modes independently selectable for White and Black, with customizable search depth and thinking time for Heater.
 
 ---
 
-## Struttura del Progetto
+## Terminal Interface & Usage
 
-Il codice è organizzato in package modulari che separano la meccanica del gioco dalla logica di ricerca dei motori:
+The entire game runs directly in the **command line (terminal)**.
+
+### Initial Setup
+At startup, you independently select the control mode for **White** and **Black** from three options:
+1. **Player** – Manual move input from the terminal.
+2. **Random** – Automatically selects a random legal move among all available moves.
+3. **Heater** – The custom AI engine. Whenever Heater is selected (for White, Black, or both), you can independently customize its **maximum search depth** (`>= 1`) and its **maximum thinking time** in seconds (entering `0` for no time limit).
+
+### Board Representation
+The board is always displayed from White's perspective: **White** plays at the bottom with pieces represented by **uppercase** letters (`P, N, B, R, Q, K`), while **Black** plays at the top with pieces represented by **lowercase** letters (`p, n, b, r, q, k`).
+
+### Entering Moves (Player Mode)
+- **Standard moves:** specify the piece's **starting square** and **destination square** (e.g., from `e2` to `e4`).
+- **Short castling (kingside):** type `O-O`
+- **Long castling (queenside):** type `O-O-O`
+
+---
+
+## Project Structure
+
+The codebase is organized into modular packages separating game mechanics from AI search logic:
 
 ```text
 src/
 ├── chessboard/
-│   ├── ChessBoard.java    # Scacchiera, legalità delle mosse, stato partita, valutazione e make/unmake
-│   └── Move.java          # Rappresentazione delle mosse (partenza, arrivo, promozioni, arrocco, en passant)
+│   ├── ChessBoard.java    # Board state, move legality, game status, evaluation, and make/unmake logic
+│   └── Move.java          # Move representation (origin, destination, promotions, castling, en passant)
 ├── pieces/
-│   ├── Piece.java         # Classe base dei pezzi e comportamenti comuni
-│   ├── Pawn.java          # Logica del pedone, promozione ed en passant
-│   ├── Knight.java        # Logica del cavallo
-│   ├── Bishop.java        # Logica dell'alfiere
-│   ├── Rook.java          # Logica della torre e stato arrocco
-│   ├── Queen.java         # Logica della donna
-│   └── King.java          # Logica del re, gestione scacco e arrocco
+│   ├── Piece.java         # Base piece class and shared behavior
+│   ├── Pawn.java          # Pawn logic, promotion, and en passant
+│   ├── Knight.java        # Knight movement logic
+│   ├── Bishop.java        # Bishop movement logic
+│   ├── Rook.java          # Rook movement and castling state
+│   ├── Queen.java         # Queen movement logic
+│   └── King.java          # King movement, check handling, and castling state
 ├── engines/
-│   ├── Heater.java        # Motore AI personalizzato
-│   └── ...                # Motore a mosse casuali (Random)
-└── <MainClass>.java       # Interfaccia da terminale, ciclo di gioco e scelta modalità
+│   └── Heater.java        # Custom AI search engine
+├── game/
+│   └── Game.java          # Game loop and turn management
+└── App.java               # Entry point
 ```
 
 ---
 
-## Motore AI: Heater
+## AI Engine: Heater
 
-**Heater** (`engines.Heater`) è un motore scacchistico progettato per combinare solidità tattica e basso consumo di memoria durante la ricerca.
+**Heater** (`engines.Heater`) is a chess engine designed to combine strong tactical play with low memory overhead during tree search.
 
-### Architettura di ricerca
-* **Iterative Deepening con limite di tempo:** esplora profondità crescenti (profondità massima predefinita: 10) monitorando un limite di tempo configurabile (`timeLimitMs`). Se il tempo scade durante un'iterazione, il calcolo parziale viene scartato restituendo la mossa migliore dell'ultima profondità completata.
-* **Minimax con potatura Alpha-Beta:** elimina i rami che non possono migliorare il risultato per nessuno dei due giocatori, riducendo drasticamente il numero di nodi esplorati.
-* **Quiescence Search:** raggiunta la profondità 0, estende la ricerca (fino a 8 semimosse extra) sulle sole mosse tattiche — catture, promozioni e uscite dallo scacco — per evitare l'*effetto orizzonte* e non valutare posizioni instabili.
+### Search Architecture
+- **Iterative Deepening with Time Management:** explores progressively deeper plies up to the configured maximum depth while monitoring the configurable thinking time limit (`timeLimitMs`, or unlimited when set to `0`). If time expires mid-iteration, the partial search is safely discarded and the best move from the last completed depth is returned.
+- **Minimax with Alpha-Beta Pruning:** prunes branches that cannot improve the outcome for either side, drastically reducing the number of evaluated nodes.
+- **Quiescence Search:** upon reaching depth 0, extends the search (up to 8 extra plies) over tactical moves—captures, promotions, and check evasions—to avoid the *horizon effect* and prevent evaluating unstable positions.
 
-### Caching e Hashing
-* **Transposition Table con Zobrist Hashing:** cache da 2^20 posizioni (~1 milione di entry) indicizzata tramite chiave hash a 64 bit calcolata via `XOR` su pezzi, turno, diritti di arrocco e colonna *en passant*. Salva valutazioni esatte e limiti inferiori/superiori (`TT_EXACT`, `TT_LOWERBOUND`, `TT_UPPERBOUND`) insieme alla mossa migliore della posizione.
+### Caching & Hashing
+- **Transposition Table with Zobrist Hashing:** a 2^20-entry (~1 million positions) cache indexed by a 64-bit hash key computed via `XOR` over piece placements, side to move, castling rights, and *en passant* file. Stores exact evaluations as well as lower/upper bounds (`TT_EXACT`, `TT_LOWERBOUND`, `TT_UPPERBOUND`) alongside the best move for each position.
 
-### Ordinamento delle mosse (Move Ordering)
-Per massimizzare i tagli Alpha-Beta, `scoreMoves` assegna un punteggio di priorità a ciascuna mossa e `pickNextMove` esegue un selection sort parziale, evitando di ordinare l'intera lista in caso di cutoff precoce:
-1. **Mossa della Transposition Table:** prova per prima la mossa migliore già nota per quella posizione.
-2. **Catture (MVV-LVA):** ordina le catture secondo *Most Valuable Victim – Least Valuable Attacker*, dando precedenza agli scambi favorevoli.
-3. **Promozioni e Arrocchi:** prioritari rispetto alle normali mosse tranquille.
-4. **Killer Moves:** memorizza fino a 2 mosse tranquille per livello (`ply`) che hanno già generato tagli beta.
-5. **History Heuristic:** premia di `depth * depth` le mosse tranquille `from -> to` efficaci su tutto l'albero, attenuando progressivamente i punteggi (`>>= 1`) tra una ricerca e la successiva.
-6. **Penalità per caselle controllate:** riduce la priorità quando un pezzo di valore superiore al pedone viene spostato su una casella attaccata dall'avversario.
+### Move Ordering
+To maximize Alpha-Beta cutoffs, `scoreMoves` assigns priority scores to each legal move and `pickNextMove` performs a partial selection sort, avoiding sorting the entire list when an early cutoff occurs:
+1. **Transposition Table Move:** tries the previously best-known move for the position first.
+2. **Captures (MVV-LVA):** ranks captures via *Most Valuable Victim – Least Valuable Attacker*, prioritizing favorable trades.
+3. **Promotions & Castling:** prioritized ahead of regular quiet moves.
+4. **Killer Moves:** stores up to 2 quiet moves per ply that previously caused beta cutoffs.
+5. **History Heuristic:** rewards quiet `from -> to` moves that generate cutoffs across the search tree proportionally to `depth * depth`, with gradual decay (`>>= 1`) between searches.
+6. **Attacked-Square Penalty:** lowers priority when moving pieces more valuable than a pawn onto squares controlled by the opponent.
 
-### Memoria e Prestazioni
-* **Logica `make/unmake` sul posto:** invece di clonare la scacchiera a ogni nodo, Heater applica e annulla le mosse direttamente sull'istanza corrente tramite `makeMoveForSearch` / `unmakeMoveForSearch`, usando uno stack `UndoState` pre-allocato.
-* **Valutazione euristica:** valuta la posizione in base a bilancio materiale, controllo del centro, sviluppo dei pezzi e sicurezza del re.
-
----
-
-## Compilazione ed Esecuzione
-
-### Prerequisiti
-* Java Development Kit (consigliato JDK 17 o superiore)
-
-### Avvio da terminale
-```bash
-# Compilazione dei sorgenti Java
-javac -d out $(find src -name "*.java")
-
-# Esecuzione del gioco
-java -cp out <MainClass>
-```
+### Memory & Performance
+- **In-Place `make/unmake` Logic:** instead of cloning the board at every node, Heater applies and undoes moves directly on the current instance via `makeMoveForSearch` / `unmakeMoveForSearch` backed by a pre-allocated `UndoState` stack.

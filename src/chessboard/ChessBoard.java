@@ -15,7 +15,8 @@ import engines.Heater;
 
 public class ChessBoard{
 
-    private Heater heater;
+    private Heater whiteHeater;
+    private Heater blackHeater;
     private static final int DIM = 8;
     public static final int KING_VALUE = 0;
     public static final int PAWN_VALUE = 1;
@@ -335,8 +336,12 @@ public class ChessBoard{
         IO.print("\nAvailable modes:\n\n1) Player\n2) Random\n3) Heater");
         IO.print("\n\nChoose a mode for white: ");
         whiteMode = getValidMode();
+        if(whiteMode == ChooseMoveMode.HEATER)
+            whiteHeater = configureHeater(Color.WHITE);
         IO.print("\nChoose a mode for black: ");
         blackMode = getValidMode();
+        if(blackMode == ChooseMoveMode.HEATER)
+            blackHeater = configureHeater(Color.BLACK);
     }
 
     public Piece getPiece(int row, int column){
@@ -383,10 +388,8 @@ public class ChessBoard{
             case PLAYER -> chosenMove = getPlayerMove(moves); 
             case RANDOM -> chosenMove = getRandomMove(moves);
             case HEATER -> {
-                if(heater == null){
-                    heater = new Heater(14, 10_000);
-                }
-                chosenMove = heater.findBestMove(this, turn);
+                Heater currentHeater = (turn == Color.WHITE) ? whiteHeater : blackHeater;
+                chosenMove = currentHeater.findBestMove(this, turn);
                 IO.print("\n\nHeater plays " + chosenMove + ".\n");
             }
         }
@@ -499,8 +502,6 @@ public class ChessBoard{
     public void printOutcome(){
         IO.println("\n\n" + outcome + ".\n");
     }
-
-    ///////////////////////
 
     public double getPositionEvaluation(Collection<Move> moves, Color turn, int currentDepth){
         if(moves.isEmpty() && (inCheck || doubleCheck))
@@ -673,9 +674,45 @@ public class ChessBoard{
         return grid[row][column] instanceof Bishop && grid[row][column].getColor() == turn;
     }
 
-    ///////////////////////
-
     //Start of private methods
+
+    private Heater configureHeater(Color turn){
+        String side = (turn == Color.WHITE) ? "white" : "black";
+        IO.print("\nChoose max depth for " + side + " Heater (>= 1): ");
+        int depth = getValidDepth();
+        IO.print("\nChoose thinking time in seconds for " + side + " Heater (0 for no limit): ");
+        long timeLimitMs = getValidTimeLimitMs();
+        return new Heater(depth, timeLimitMs);
+    }
+
+    private int getValidDepth(){
+        String input;
+        while(true){
+            input = scanner.nextLine();
+            try{
+                int depth = Integer.parseInt(input);
+                if(depth >= 1)
+                    return depth;
+            }
+            catch(NumberFormatException ignored){}
+        }
+    }
+
+    private long getValidTimeLimitMs(){
+        String input;
+        while(true){
+            input = scanner.nextLine().replace(',', '.');
+            try{
+                double seconds = Double.parseDouble(input);
+                if(Double.isFinite(seconds) && seconds >= 0){
+                    if(seconds == 0)
+                        return 0L;
+                    return Math.max(1L, Math.round(seconds * 1000.0));
+                }
+            }
+            catch(NumberFormatException ignored){}
+        }
+    }
 
     private Move getPlayerMove(Map<String, Move> moves){
         String move = "";
