@@ -1,8 +1,0 @@
-position evalutaion + update recursive algorithm:
--Quiescence Search
--Iterative Deepening
--Move Ordering
--Transposition Tables / Memoization
-
--upload a certain position (checking if it is valid) // starting position could be erased
--computer modes + engine
